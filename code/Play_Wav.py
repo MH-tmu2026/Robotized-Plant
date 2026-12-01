@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python
+#!/usr/bin/env python
 # -*- coding: utf-8 -*-
 # -*- Python -*-
 
@@ -15,6 +15,8 @@ import time
 import numpy as np
 from os import environ
 import pygame.mixer
+import wave
+import os
 sys.path.append(".")
 
 # Import RTM module
@@ -73,7 +75,7 @@ class Play_Wav(OpenRTM_aist.DataFlowComponentBase):
         # Set OutPort buffers
         self.addOutPort("speech_event", self._speech_eventOut)
 
-        self.emotion = []
+        self.emotion = [0.25, 0.25, 0.25, 0.25]
         self.trigger = ""
 
         return RTC.RTC_OK
@@ -103,7 +105,7 @@ class Play_Wav(OpenRTM_aist.DataFlowComponentBase):
 
 
     def Playwav(self, emo, tri):
-        if tri == "hamizu" and tri == "water":
+        if tri == "hamizu" or tri == "water":
             tri = "ありがとう"
         elif tri == "come":
             tri = "葉水"
@@ -113,12 +115,28 @@ class Play_Wav(OpenRTM_aist.DataFlowComponentBase):
             tri = ""
         
         sound = 'voice/' + tri  + emo +'.wav'
-        pygame.mixer.init()
-        wav_sound = pygame.mixer.Sound(sound)
-        wav_sound.play()
+        with wave.open(sound, "rb") as wf:
+            rate = wf.getframerate()
+            channels = wf.getnchannels()
+            width = wf.getsampwidth() * 8
+        try:
+            if pygame.mixer.get_init() is None:
+                pygame.mixer.init(
+                frequency=rate,
+                size=8 if width == 8 else -width,
+                channels=channels,
+                buffer=1024,
+                devicename="UACDemoV1.0 アナログステレオ")
+            wav_sound = pygame.mixer.Sound(sound)
+            wav_sound.set_volume(1.0)
+            channel = wav_sound.play()
+            print("Plant speak:", sound)
 
-        while pygame.mixer.get_busy():
-            pass
+            while channel.get_busy():
+                time.sleep(0.01)
+
+        except Exception as e:
+            print("エラー:", repr(e))
 
 
     def onExecute(self, ec_id):
@@ -135,12 +153,15 @@ class Play_Wav(OpenRTM_aist.DataFlowComponentBase):
             self._d_action = self._actionIn.read()
             action = self._d_action.data
             if action == 1:
-                self._d_speech_event.data = 1
-                OpenRTM_aist.setTimestamp(self._d_speech_event)
-                self._speech_eventOut.write()
-                self.Playwav(self.emotion_to_string(self.emotion), self.trigger)
-                #self.Playwav('angry','come')
-                self._d_speech_event.data = 0
+                print("action == 1")
+                emo = self.emotion_to_string(self.emotion)
+                if emo != "NONE":
+                    self._d_speech_event.data = 1
+                    OpenRTM_aist.setTimestamp(self._d_speech_event)
+                    self._speech_eventOut.write()
+                    self.Playwav(emo, self.trigger)
+                    #self.Playwav('angry','come')
+                    self._d_speech_event.data = 0
 
         return RTC.RTC_OK
 
