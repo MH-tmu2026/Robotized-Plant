@@ -66,10 +66,13 @@ class Control_LED(OpenRTM_aist.DataFlowComponentBase):
                         LED_INVERT, LED_BRIGHTNESS, LED_CHANNEL)
         self.strip.begin()
         
-        self.last_color = [0, 0, 0]
+        self.last_color = Color(0, 0, 0)
 		
         return RTC.RTC_OK
 	
+    def onActivated(self, ec_id):
+        self.set_color(Color(107, 219, 130))
+        return RTC.RTC_OK
 
     def onDeactivated(self, ec_id):
 		
@@ -132,7 +135,6 @@ class Control_LED(OpenRTM_aist.DataFlowComponentBase):
         print("set_color")
         for i in range(self.strip.numPixels()):
             self.strip.setPixelColor(i, color)
-            time.sleep(0.5)
         self.strip.show()
 
 
@@ -144,8 +146,8 @@ class Control_LED(OpenRTM_aist.DataFlowComponentBase):
             if color != self.last_color:
                 self.set_color(color)
                 self.last_color = color
-        else:
-            print("no new data")
+        #else:
+            #print("no new data")
      
         return RTC.RTC_OK
 
@@ -181,4 +183,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
