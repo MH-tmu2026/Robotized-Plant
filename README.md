@@ -87,11 +87,11 @@ OutPort：action（TimedLong型）
 現在、行動決定にはQ学習を用いています。
 
 ### 音声再生コンポーネント
-InPort：trigger（TimedString型）、emotion（TimedFloatSeq型）  
+InPort：action（TimedLong型）、trigger（TimedString型）、emotion（TimedFloatSeq型）  
 OutPort：speech\_event（TimedLong型） 
 
 音声再生コンポーネントPlay\_Wav.pyは出力コンポーネント群に属します。OutPortのspeech\_eventは本コンポーネントが発声動作を実行したことを伝える二値の値で、行動決定コンポーネントQ\_Learning.pyに差し戻されます。これは、本コンポーネントは夜間モード時の間にも発声をしたとして学習が進まないようにするための措置です。
-外部の状況や学習の結果を受け、直近に推定された感情に基づいた声色で発生をおこないます。また、夜間は発声を行いません。
+行動決定コンポーネントQ\_Learning.pyでのaction通知を受け、直近に推定された感情に基づいた声色で発生をおこないます。また、夜間は発声を行いません。
 
 ### LED操作コンポーネント
 InPort: emotion（TimedFloatSeq型）  
