@@ -46,53 +46,54 @@ pipに関連するエラーで弾かれる場合、3におけるrtshellのイン
 1. ターミナルを立ち上げ、それぞれのソースコードを実行する。
 Control\_LED.pyはsudo権限をつけないと起動しない可能性があるため、sudo権限を付けて実行する。
 2. コンポーネント操作用のターミナルを追加で立ち上げ、以下のようにポートの接続を行う。
+<ホスト名>は、`rtls /localhost`で確認可能。
 ```
-rtcon /localhost/RasPi.host_cxt/Light_Sensor0.rtc:light /localhost/RasPi.host_cxt/Memory_State0.rtc:light
-rtcon /localhost/RasPi.host_cxt/Soilmoisture_Sensor0.rtc:soilmoisture /localhost/RasPi.host_cxt/Memory_State0.rtc:soil
-rtcon /localhost/RasPi.host_cxt/Leafmoisture_Sencor0.rtc:leafmoisture /localhost/RasPi.host_cxt/Memory_State0.rtc:leaf
-rtcon /localhost/RasPi.host_cxt/Touch_Sensor0.rtc:touch /localhost/RasPi.host_cxt/Memory_State0.rtc:touch
-rtcon /localhost/RasPi.host_cxt/Camera0.rtc:people /localhost/RasPi.host_cxt/Memory_State0.rtc:people
+rtcon /localhost/<ホスト名>.host_cxt/Light_Sensor0.rtc:light /localhost/<ホスト名>.host_cxt/Memory_State0.rtc:light
+rtcon /localhost/<ホスト名>.host_cxt/Soilmoisture_Sensor0.rtc:soilmoisture /localhost/<ホスト名>.host_cxt/Memory_State0.rtc:soil
+rtcon /localhost/<ホスト名>.host_cxt/Leafmoisture_Sencor0.rtc:leafmoisture /localhost/<ホスト名>.host_cxt/Memory_State0.rtc:leaf
+rtcon /localhost/<ホスト名>.host_cxt/Touch_Sensor0.rtc:touch /localhost/<ホスト名>.host_cxt/Memory_State0.rtc:touch
+rtcon /localhost/<ホスト名>.host_cxt/Camera0.rtc:people /localhost/<ホスト名>.host_cxt/Memory_State0.rtc:people
 
-rtcon /localhost/RasPi.host_cxt/Memory_State0.rtc:state /localhost/RasPi.host_cxt/Make_trigger0.rtc:state
-rtcon /localhost/RasPi.host_cxt/Memory_State0.rtc:state /localhost/RasPi.host_cxt/Q_Learning0.rtc:state
+rtcon /localhost/<ホスト名>.host_cxt/Memory_State0.rtc:state /localhost/<ホスト名>.host_cxt/Make_trigger0.rtc:state
+rtcon /localhost/<ホスト名>.host_cxt/Memory_State0.rtc:state /localhost/<ホスト名>.host_cxt/Q_Learning0.rtc:state
 
-rtcon /localhost/RasPi.host_cxt/Make_trigger0.rtc:trigger /localhost/RasPi.host_cxt/Marcof0.rtc:trigger
-rtcon /localhost/RasPi.host_cxt/Make_trigger0.rtc:trigger /localhost/RasPi.host_cxt/Play_Wav0.rtc:trigger
-rtcon /localhost/RasPi.host_cxt/Marcof0.rtc:emotion /localhost/RasPi.host_cxt/Play_Wav0.rtc:emotion
-rtcon /localhost/RasPi.host_cxt/Marcof0.rtc:emotion /localhost/RasPi.host_cxt/Control_LED0.rtc
+rtcon /localhost/<ホスト名>.host_cxt/Make_trigger0.rtc:trigger /localhost/<ホスト名>.host_cxt/Marcof0.rtc:trigger
+rtcon /localhost/<ホスト名>.host_cxt/Make_trigger0.rtc:trigger /localhost/<ホスト名>.host_cxt/Play_Wav0.rtc:trigger
+rtcon /localhost/<ホスト名>.host_cxt/Marcof0.rtc:emotion /localhost/<ホスト名>.host_cxt/Play_Wav0.rtc:emotion
+rtcon /localhost/<ホスト名>.host_cxt/Marcof0.rtc:emotion /localhost/<ホスト名>.host_cxt/Control_LED0.rtc:emotion
 
-rtcon /localhost/RasPi.host_cxt/Q_Learning0.rtc:action /localhost/RasPi.host_cxt/Play_Wav0.rtc:action
-rtcon /localhost/RasPi.host_cxt/Play_Wav0.rtc:speech_event /localhost/RasPi.host_cxt/Q_Learning0.rtc:speech_event
+rtcon /localhost/<ホスト名>.host_cxt/Q_Learning0.rtc:action /localhost/<ホスト名>.host_cxt/Play_Wav0.rtc:action
+rtcon /localhost/<ホスト名>.host_cxt/Play_Wav0.rtc:speech_event /localhost/<ホスト名>.host_cxt/Q_Learning0.rtc:speech_event
 ```
 3. 以下のように実行し、各コンポーネントを活性化させる。
 ```
-rtact /localhost/RasPi.host_cxt/Light_Sensor0.rtc
-rtact /localhost/RasPi.host_cxt/Soilmoisture_Sensor0.rtc
-rtact /localhost/RasPi.host_cxt/Leafmoisture_Sencor0.rtc
-rtact /localhost/RasPi.host_cxt/Touch_Sensor0.rtc
-rtact /localhost/RasPi.host_cxt/Camera0.rtc 
+rtact /localhost/<ホスト名>.host_cxt/Light_Sensor0.rtc
+rtact /localhost/<ホスト名>.host_cxt/Soilmoisture_Sensor0.rtc
+rtact /localhost/<ホスト名>.host_cxt/Leafmoisture_Sencor0.rtc
+rtact /localhost/<ホスト名>.host_cxt/Touch_Sensor0.rtc
+rtact /localhost/<ホスト名>.host_cxt/Camera0.rtc 
 
-rtact /localhost/RasPi.host_cxt/Play_Wav0.rtc
-rtact /localhost/RasPi.host_cxt/Control_LED0.rtc
-rtact /localhost/RasPi.host_cxt/Q_Learning0.rtc 
-rtact /localhost/RasPi.host_cxt/Marcof0.rtc 
-rtact /localhost/RasPi.host_cxt/Make_trigger0.rtc 
-rtact /localhost/RasPi.host_cxt/Memory_State0.rtc  
+rtact /localhost/<ホスト名>.host_cxt/Play_Wav0.rtc
+rtact /localhost/<ホスト名>.host_cxt/Control_LED0.rtc
+rtact /localhost/<ホスト名>.host_cxt/Q_Learning0.rtc 
+rtact /localhost/<ホスト名>.host_cxt/Marcof0.rtc 
+rtact /localhost/<ホスト名>.host_cxt/Make_trigger0.rtc 
+rtact /localhost/<ホスト名>.host_cxt/Memory_State0.rtc  
 ```
 
 ## 終了方法
 以下のように実行し、各コンポーネントを非活性化させてください。
 ```
-rtdeact /localhost/RasPi.host_cxt/Memory_State0.rtc
-rtdeact /localhost/RasPi.host_cxt/Control_LED0.rtc
-rtdeact /localhost/RasPi.host_cxt/Make_trigger0.rtc 
-rtdeact /localhost/RasPi.host_cxt/Marcof0.rtc 
-rtdeact /localhost/RasPi.host_cxt/Q_Learning0.rtc 
-rtdeact /localhost/RasPi.host_cxt/Play_Wav0.rtc
+rtdeact /localhost/<ホスト名>.host_cxt/Memory_State0.rtc
+rtdeact /localhost/<ホスト名>.host_cxt/Control_LED0.rtc
+rtdeact /localhost/<ホスト名>.host_cxt/Make_trigger0.rtc 
+rtdeact /localhost/<ホスト名>.host_cxt/Marcof0.rtc 
+rtdeact /localhost/<ホスト名>.host_cxt/Q_Learning0.rtc 
+rtdeact /localhost/<ホスト名>.host_cxt/Play_Wav0.rtc
 
-rtdeact /localhost/RasPi.host_cxt/Light_Sensor0.rtc
-rtdeact /localhost/RasPi.host_cxt/Soilmoisture_Sensor0.rtc
-rtdeact /localhost/RasPi.host_cxt/Leafmoisture_Sencor0.rtc
-rtdeact /localhost/RasPi.host_cxt/Touch_Sensor0.rtc
-rtdeact /localhost/RasPi.host_cxt/Camera0.rtc 
+rtdeact /localhost/<ホスト名>.host_cxt/Light_Sensor0.rtc
+rtdeact /localhost/<ホスト名>.host_cxt/Soilmoisture_Sensor0.rtc
+rtdeact /localhost/<ホスト名>.host_cxt/Leafmoisture_Sencor0.rtc
+rtdeact /localhost/<ホスト名>.host_cxt/Touch_Sensor0.rtc
+rtdeact /localhost/<ホスト名>.host_cxt/Camera0.rtc 
 ```
