@@ -130,8 +130,8 @@ class Marcof(OpenRTM_aist.DataFlowComponentBase):
             OpenRTM_aist.setTimestamp(self._d_emotion)
             self._emotionOut.write(self._d_emotion.data)
             print("emotion: ", self._d_emotion.data)
-        else:
-            print("no new data")
+        #else:
+            #print("no new data")
      
         return RTC.RTC_OK
 
