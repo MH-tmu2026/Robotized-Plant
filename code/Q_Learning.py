@@ -75,8 +75,6 @@ class QAgent:
     def decay_epsilon(self):
         if self.epsilon > self.epsilon_min:
             self.epsilon *= self.epsilon_decay
-    
-    #q_table保存用関数を用意する？
 
 
 # Q_Learning RTC
@@ -127,6 +125,10 @@ class Q_Learning(OpenRTM_aist.DataFlowComponentBase):
         self.SPEECH_EVENT_TIMEOUT_SEC = 10.0
         self.speech_request_time = None
 
+        # 発話間隔制御
+        self.MIN_SPEECH_INTERVAL_SEC = 30.0
+        self.last_real_speech_time = 0.0
+
         self.last_action = None
         self.last_action_state = None
         self.last_action_soil = None
@@ -140,70 +142,75 @@ class Q_Learning(OpenRTM_aist.DataFlowComponentBase):
         self.latest_people = None
 
 
-        # CSV保存先
+        # ログ保存先
         self.log_file = os.path.join(
             os.path.dirname(os.path.abspath(__file__)),
-            "q_learning_log.csv"
+            "voice_flag_log.csv"
         )
 
         # Qテーブル保存先
-        self.q_table_log_file = os.path.join(
+        self.q_table_fin_file = os.path.join(
             os.path.dirname(os.path.abspath(__file__)),
-            "q_table_log.csv"
+            "q_table_fin.csv"
         )
+
+        # ログ保存間隔
+        self.LOG_INTERVAL_SEC = 2.0
+        self.last_log_time = 0
 
         return RTC.RTC_OK
 
 
     def onActivated(self, ec_id):
-
         self.start_time = time.time()
 
-        # CSVファイルを初期化
+        # ログファイルを初期化
         with open(self.log_file, "w", newline="") as f:
             writer = csv.writer(f)
             writer.writerow([
-                "elapsed_time",
-                "SoilMoisture", 
-                "LeafMoisture", 
-                "PeopleCount", 
-                "reward",
+                "Timestamp",
+                "SoilMoisture",
+                "LeafMoisture",
+                "PeopleCount",
+                "Action",
+                "Reward",
                 "total_reward"
             ])
-
-        # QテーブルCSVを初期化
-        with open(self.q_table_log_file, "w", newline="") as f:
-            writer = csv.writer(f)
-            writer.writerow([
-                "elapsed_time",
-                "state",
-                "q_0",
-                "q_1",
-                "epsilon",
-                "total_reward"
-            ])
+        
+        self.last_log_time = 0
 
         print("Q_Learning activated.")
         print("Log file:", self.log_file)
-        print("Q-table log file:", self.q_table_log_file)
+        print("Q-table log file:", self.q_table_fin_file)
 
         return RTC.RTC_OK
 
     def save_q_table(self):
-        elapsed_time = time.time() - self.start_time
-
-        with open(self.q_table_log_file,"a",newline="") as f:
+        rows = []
+        # state は (soil, leaf, people_category)
+        for s, q_vals in self.agent.q_table.items():
+            # 各状態の訪問回数を取得
+            count = self.agent.visit_counts[s]
+            rows.append([s[0], s[1], s[2], q_vals[0], q_vals[1], count])
+        # 訪問回数が多い順にソート
+        rows.sort(key=lambda x: x[5], reverse=True)
+        # CSVに保存
+        with open(self.q_table_fin_file, "w", newline="") as f:
             writer = csv.writer(f)
+            writer.writerow(["soil", "hamizu", "people_cat", "q_0", "q_1", "count"])
+            writer.writerows(rows)
+        print(f"テーブルを {self.q_table_fin_file} に保存しました (行数: {len(rows)})")
 
-            for state, q_values in self.agent.q_table.items():
-                writer.writerow([
-                    elapsed_time,
-                    state,
-                    q_values[0],
-                    q_values[1],
-                    self.agent.epsilon,
-                    self.total_reward
-                ])
+    def save_voice_log(self, action, reward):
+        current_time = time.time()
+        # 前回保存から2秒以上経過しているか確認
+        if current_time - self.last_log_time >= self.LOG_INTERVAL_SEC:
+            now = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+            with open(self.log_file, "a", newline="") as f:
+                writer = csv.writer(f)
+                writer.writerow([now, self.latest_soil, self.latest_leaf, self.latest_people, action, reward, self.total_reward])
+            self.last_log_time = current_time
+
 
     def onExecute(self, ec_id):
         # 新しいセンサ状態を受信
@@ -289,6 +296,7 @@ class Q_Learning(OpenRTM_aist.DataFlowComponentBase):
                     self.soil_moisture_at_speech = self.latest_soil
                     self.leaf_moisture_at_speech = self.latest_leaf
                     self.last_speech_time = time.time()
+                    self.last_real_speech_time = time.time()
 
                     self.wait_for_reward = True
                     self.waiting_for_speech = False
@@ -385,31 +393,14 @@ class Q_Learning(OpenRTM_aist.DataFlowComponentBase):
 
 
             # 報酬確定後に学習
-
             if done_waiting:
                 if self.pending_state is not None:
                     self.agent.learn(self.pending_state, self.pending_action, reward, state)
-                    self.save_q_table()
 
                 self.total_reward += reward
 
-                print(
-                    "reward:", reward,
-                    "total_reward:", self.total_reward
-                )
-
-                elapsed_time = time.time() - self.start_time
-
-                with open(self.log_file, "a", newline="") as f:
-                    writer = csv.writer(f)
-                    writer.writerow([
-                        elapsed_time,
-                        self.latest_soil,
-                        self.latest_leaf,
-                        self.latest_people,
-                        reward,
-                        self.total_reward
-                    ])
+                # ログ保存
+                self.save_voice_log(0, reward)
 
 
                 # リセット
@@ -436,7 +427,13 @@ class Q_Learning(OpenRTM_aist.DataFlowComponentBase):
 
         # 行動選択
         action = self.agent.choose_action(state)
-
+        
+        # 発話間隔制御
+        if action == 1:
+            elapsed = time.time() - self.last_real_speech_time
+            if elapsed <= self.MIN_SPEECH_INTERVAL_SEC:
+                print("発話間隔制限中")
+                action = 0
 
         # 即時報酬
         reward = 0
@@ -446,26 +443,13 @@ class Q_Learning(OpenRTM_aist.DataFlowComponentBase):
 
         self.total_reward += reward
 
-        # 累積報酬を記録
-        if reward != 0:
-            elapsed_time = time.time() - self.start_time
-
-            with open(self.log_file, "a", newline="") as f:
-                writer = csv.writer(f)
-                writer.writerow([
-                    elapsed_time,
-                    self.latest_soil,
-                    self.latest_leaf,
-                    self.latest_people,
-                    reward,
-                    self.total_reward
-                ])
+        # ログ保存
+        self.save_voice_log(action, reward)
 
 
         # 前回状態を学習
         if (self.prev_state is not None and self.prev_action is not None):
             self.agent.learn(self.prev_state, self.prev_action, reward, state)
-            self.save_q_table()
 
         # actionを出力
         self._d_action.data = int(action)
@@ -473,7 +457,6 @@ class Q_Learning(OpenRTM_aist.DataFlowComponentBase):
         self._actionOut.write()
 
         print("action:",action)
-
 
         # action=1だった場合
         if action == 1:
@@ -489,16 +472,25 @@ class Q_Learning(OpenRTM_aist.DataFlowComponentBase):
             self.prev_state = None
             self.prev_action = None
 
-
         else:
             # action=0の場合は通常学習
             self.prev_state = state
             self.prev_action = action
 
             self.agent.decay_epsilon()
-
         return RTC.RTC_OK
 
+
+    def onDeactivated(self, ec_id):
+        # Qテーブルを保存
+        self.save_q_table()
+        return RTC.RTC_OK
+
+
+    def onFinalize(self, ec_id):
+        # Qテーブルを保存
+        self.save_q_table()
+        return RTC.RTC_OK
 
 
 def Q_LearningInit(manager):
