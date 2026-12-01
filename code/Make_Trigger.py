@@ -57,9 +57,10 @@ class Make_trigger(OpenRTM_aist.DataFlowComponentBase):
         # Set OutPort buffers
         self.addOutPort("trigger",self._triggerOut)
 
-
-        self.soil_before = -1
-        self.leaf_before = -1
+        self.check_interval = 10.0  # 判定間隔（秒）
+        self.last_check_time = time.time()
+        self.soil_before = None
+        self.leaf_before = None
         self.night_count = 0
         self.baseline_people = 1
 		
@@ -79,8 +80,20 @@ class Make_trigger(OpenRTM_aist.DataFlowComponentBase):
             touch = data[3]
             people = data[4]
 
+
+            if self.soil_before == None:
+                self.soil_before = soil
+                self.leaf_before = leaf
+                self.last_check_time = time.time()
+                return RTC.RTC_OK
+            
+            current_time = time.time()
+
+            if current_time - self.last_check_time < self.check_interval:
+                return RTC.RTC_OK
+
             trigger = None
-            if light < 150:
+            if light < 100:
                 trigger = "dark"
                 self.night_count += 1
                 if self.night_count >= 300:
@@ -107,15 +120,16 @@ class Make_trigger(OpenRTM_aist.DataFlowComponentBase):
             self._d_trigger.data = trigger
             OpenRTM_aist.setTimestamp(self._d_trigger)
             self._triggerOut.write()
+            print("trigger: ", trigger)
 
             self.soil_before = soil
             self.leaf_before = leaf
+            self.last_check_time = current_time
             
-        else:
-            print("no new data")
+        #else:
+            #print("no new data")
      
         return RTC.RTC_OK
-
 
 
 def Make_triggerInit(manager):
